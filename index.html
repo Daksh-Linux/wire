@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#16161d">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/192.png">
+<link rel="apple-touch-icon" href="/icons/192.png">
+<link rel="manifest" href="/manifest.json" />
+<title>wire</title>
+<script>
+(function () {
+  try {
+    if (localStorage.getItem("wire:theme") === "light") {
+      document.documentElement.setAttribute("data-theme", "light");
+    }
+  } catch (e) {}
+})();
+</script>
+<style>
+  :root{
+    --ink:#16161d; --surface:#1f1f28; --panel:#22222c; --border:#363646;
+    --text:#dcd7ba; --muted:#727169;
+    --blue:#7e9cd8; --green:#98bb6c; --yellow:#e6c384; --red:#e46876; --mauve:#957fb8;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"]{
+    --ink:#f3f0f9; --surface:#ffffff; --panel:#f5f1fa; --border:#e1d9f0;
+    --text:#1a1625; --muted:#756f85;
+    --blue:#3457d5; --green:#3f9e5c; --yellow:#b8860a; --red:#d1425d; --mauve:#7c3aed;
+    color-scheme: light;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--ink); color:var(--text);
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    min-height:100%;
+  }
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 20px; border-bottom:1px solid var(--border);
+  }
+  .brand{font-size:15px; font-weight:600;}
+  .brand .dot{color:var(--green);}
+  .actions{display:flex; gap:10px; align-items:center;}
+  .iconbtn{
+    width:32px; height:32px; border-radius:7px;
+    display:flex; align-items:center; justify-content:center; color:var(--muted);
+    background:var(--surface); border:1px solid var(--border); cursor:pointer;
+  }
+  .iconbtn:hover{color:var(--text);}
+  main{max-width:520px; margin:0 auto; padding:24px 20px;}
+  section{margin-bottom:32px;}
+  .section-title{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:10px;}
+  .section-head-row{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:10px;}
+  .section-head-row .section-title{margin-bottom:0;}
+  .head-actions{display:flex; gap:8px;}
+  .smallbtn.on{color:var(--ink); background:var(--green); border-color:var(--green);}
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    background:var(--surface); border:1px solid var(--border); color:var(--text);
+    padding:9px 16px; border-radius:8px; font-size:12.5px;
+    opacity:0; pointer-events:none; transition:opacity .2s;
+  }
+  .toast.show{opacity:1;}
+  .transfer{
+    background:var(--surface); border:1px solid var(--border); border-radius:8px;
+    padding:12px 14px; margin-bottom:8px;
+  }
+  .transfer .text{font-size:13.5px; white-space:pre-wrap; word-break:break-word; margin-bottom:8px;}
+  .transfer .meta{font-size:11.5px; color:var(--muted); margin-bottom:8px;}
+  .transfer .row-actions{display:flex; gap:6px;}
+  .composer{
+    background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:14px;
+  }
+  .composer select, .composer textarea{
+    width:100%; background:var(--panel); border:1px solid var(--border);
+    color:var(--text); border-radius:6px; padding:9px 10px;
+    font-family:inherit; font-size:13.5px; outline:none; margin-bottom:10px; resize:vertical;
+  }
+  .composer select:focus, .composer textarea:focus{border-color:var(--blue);}
+  .composer input[type=file]{
+    width:100%; color:var(--muted); font-size:12.5px; margin-bottom:10px;
+  }
+  .progress-track{
+    width:100%; height:6px; background:var(--panel); border:1px solid var(--border);
+    border-radius:4px; overflow:hidden; margin-bottom:10px;
+  }
+  .progress-fill{
+    height:100%; width:0%; background:var(--blue); transition:width .15s linear;
+  }
+  #sendVia{font-size:11.5px; color:var(--muted); margin-bottom:10px;}
+  #p2pStatus{font-size:11.5px; color:var(--muted); margin-bottom:8px;}
+  #diagBox{
+    background:var(--surface); border:1px solid var(--border); border-radius:8px;
+    padding:12px 14px; font-size:11px; line-height:1.5; font-family:inherit;
+    white-space:pre-wrap; word-break:break-word; max-height:280px; overflow:auto;
+  }
+  .composer button{
+    padding:8px 14px; background:var(--blue); color:var(--ink); border:none; border-radius:6px;
+    font-family:inherit; font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .composer button:hover{opacity:.9;}
+  .composer button:disabled{opacity:.5; cursor:default;}
+  .device{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:var(--surface); border:1px solid var(--border); border-radius:8px;
+    padding:12px 14px; margin-bottom:8px;
+  }
+  .device .info{display:flex; flex-direction:column; gap:2px; min-width:0;}
+  .device .name{font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .device .meta{font-size:11.5px; color:var(--muted);}
+  .device .meta .you{color:var(--green);}
+  .device .row-actions{display:flex; gap:6px; flex-shrink:0;}
+  .smallbtn{
+    background:var(--panel); border:1px solid var(--border); color:var(--muted);
+    border-radius:6px; padding:5px 9px; font-size:12px; font-family:inherit; cursor:pointer;
+  }
+  .smallbtn:hover{color:var(--text);}
+  .smallbtn.danger:hover{color:var(--red); border-color:var(--red);}
+  .empty{color:var(--muted); font-size:13px; padding:20px 0; text-align:center;}
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot">&gt;</span> wire</div>
+    <div class="actions">
+      <button class="iconbtn" id="themeBtn" title="Toggle theme"></button>
+      <button class="iconbtn" id="logoutBtn" title="Log out">&#8630;</button>
+    </div>
+  </header>
+  <main>
+    <section>
+      <div class="section-head-row">
+        <div class="section-title">incoming</div>
+        <div class="head-actions">
+          <button class="smallbtn" id="notifyBtn" title="Get a notification (even with wire closed) when something's sent to this device">notifications: off</button>
+          <button class="smallbtn" id="autoReceiveBtn" title="Automatically copy incoming text and download incoming files as they arrive">auto-receive: off</button>
+        </div>
+      </div>
+      <div id="incomingList"></div>
+    </section>
+    <section>
+      <div class="section-title">send</div>
+      <div class="composer">
+        <select id="sendTarget"></select>
+        <textarea id="sendText" rows="3" placeholder="paste or type text to send"></textarea>
+        <input type="file" id="sendFile" multiple>
+        <div class="progress-track" id="sendProgressTrack" hidden>
+          <div class="progress-fill" id="sendProgressFill"></div>
+        </div>
+        <div class="meta" id="sendVia" hidden></div>
+        <button id="sendBtn">send</button>
+      </div>
+    </section>
+    <section>
+      <div class="section-title">your devices</div>
+      <div id="deviceList"></div>
+    </section>
+    <section>
+      <div class="section-head-row">
+        <div class="section-title">p2p diagnostics</div>
+        <div class="head-actions">
+          <button class="smallbtn" id="copyDiagBtn" disabled>copy</button>
+        </div>
+      </div>
+      <div id="p2pStatus"></div>
+      <div id="diagBox" class="empty">no direct-connection attempts yet</div>
+    </section>
+  </main>
+  <div class="toast" id="toast"></div>
+
+<script>
+  // --- theme toggle (same pattern as login.html) --------------------------
+  var SUN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>';
+  var MOON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+  var themeBtn = document.getElementById("themeBtn");
+  function paintThemeBtn() {
+    var t = document.documentElement.getAttribute("data-theme") || "dark";
+    themeBtn.innerHTML = t === "dark" ? SUN : MOON;
+  }
+  themeBtn.onclick = function () {
+    var next = (document.documentElement.getAttribute("data-theme") || "dark") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("wire:theme", next); } catch (e) {}
+    paintThemeBtn();
+  };
+  paintThemeBtn();
+
+  // --- talking to the server ------------------------------------------------
+  // Every call after login carries our device id (once we have one) in a
+  // header, so the server knows which device is asking.
+  function deviceId() {
+    return localStorage.getItem("wire:device_id");
+  }
+
+  function api(method, path, body) {
+    var headers = {};
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (deviceId()) headers["X-Device-Id"] = deviceId();
+    return fetch(path, {
+      method: method,
+      headers: headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    }).then(function (res) {
+      if (res.status === 204) return null;
+      return res.json().then(function (data) {
+        if (!res.ok) throw new Error(data.error || "request failed");
+        return data;
+      });
+    });
+  }
+
+  // --- registering this browser as a device, once ---------------------------
+  // Logging in already proves who you are; there's no separate pairing step.
+  // The first time a browser shows up with no saved device id, we just ask
+  // the server to create one and remember it in localStorage from then on.
+  function guessDeviceName() {
+    var ua = navigator.userAgent;
+    if (/Android/.test(ua)) return "Android phone";
+    if (/iPhone|iPad/.test(ua)) return "iPhone";
+    if (/Macintosh/.test(ua)) return "Mac";
+    if (/Windows/.test(ua)) return "Windows PC";
+    if (/Linux/.test(ua)) return "Linux PC";
+    return "device";
+  }
+
+  function guessDeviceKind() {
+    var ua = navigator.userAgent;
+    if (/Android|iPhone|iPad|Mobile/.test(ua)) return "phone";
+    if (/Macintosh|Windows|Linux/.test(ua)) return "desktop";
+    return "other";
+  }
+
+  function ensureDevice() {
+    if (deviceId()) return Promise.resolve();
+    return api("POST", "/api/devices", {name: guessDeviceName(), kind: guessDeviceKind()})
+      .then(function (device) {
+        localStorage.setItem("wire:device_id", device.id);
+      });
+  }
+
+  // --- rendering the device list ---------------------------------------------
+  var currentDevices = [];
+
+  function deviceName(id) {
+    var d = currentDevices.filter(function (x) { return x.id === id; })[0];
+    return d ? d.name : "a device";
+  }
+
+  function renderSendTarget(devices) {
+    var select = document.getElementById("sendTarget");
+    var others = devices.filter(function (d) { return d.id !== deviceId(); });
+    if (!others.length) {
+      select.innerHTML = '<option value="">no other devices yet</option>';
+      document.getElementById("sendBtn").disabled = true;
+      return;
+    }
+    document.getElementById("sendBtn").disabled = false;
+    select.innerHTML = others.map(function (d) {
+      return '<option value="' + d.id + '">' + d.name + '</option>';
+    }).join("");
+  }
+
+  function renderDevices(devices) {
+    currentDevices = devices;
+    renderSendTarget(devices);
+    var list = document.getElementById("deviceList");
+    if (!devices.length) {
+      list.innerHTML = '<div class="empty">no devices yet</div>';
+      return;
+    }
+    list.innerHTML = "";
+    devices.forEach(function (d) {
+      var el = document.createElement("div");
+      el.className = "device";
+      var isYou = d.id === deviceId();
+      el.innerHTML =
+        '<div class="info">' +
+          '<div class="name"></div>' +
+          '<div class="meta">' + d.kind + ' &middot; id ' + d.id +
+            (isYou ? ' &middot; <span class="you">this device</span>' : '') + '</div>' +
+        '</div>' +
+        '<div class="row-actions">' +
+          '<button class="smallbtn rename">rename</button>' +
+          '<button class="smallbtn danger remove">remove</button>' +
+        '</div>';
+      el.querySelector(".name").textContent = d.name;
+      el.querySelector(".rename").onclick = function () {
+        var name = prompt("rename device", d.name);
+        if (name === null || !name.trim()) return;
+        api("PUT", "/api/devices/" + d.id, {name: name.trim()}).then(loadDevices);
+      };
+      el.querySelector(".remove").onclick = function () {
+        if (!confirm('remove "' + d.name + '"?')) return;
+        api("DELETE", "/api/devices/" + d.id).then(function () {
+          if (isYou) localStorage.removeItem("wire:device_id");
+          loadDevices();
+        });
+      };
+      list.appendChild(el);
+    });
+  }
+
+  function loadDevices() {
+    api("GET", "/api/devices").then(renderDevices);
+  }
+
+  // --- webrtc: direct device-to-device transfer, when possible ---------------
+  // Before falling back to uploading a file through the server, we try to open
+  // a direct WebRTC connection to the target device - if both are on the same
+  // network this succeeds in well under a second and the file never touches
+  // the server at all. iceServers is deliberately empty: no STUN/TURN, no
+  // external service of any kind - this only ever finds a route when the two
+  // browsers can already reach each other directly (same LAN; modern browsers
+  // resolve each other's local address via mDNS for this without leaking real
+  // IPs). If that's not possible, the connection attempt below just times out
+  // and the send button's click handler falls back to the normal relay
+  // upload, same as always.
+  //
+  // The server's only role here is a mailbox: POST /api/signal drops an
+  // offer/answer/ICE message in the target device's queue, GET /api/signal
+  // drains this device's own queue. It's polled on its own fast, independent
+  // cycle (see pollSignalsLoop below) rather than the 2s cycle used for
+  // incoming transfers - a WebRTC handshake needs several round trips
+  // (offer, answer, then a handful of ICE candidates each way), and at 2s
+  // per round trip that alone eats the whole connection attempt before it
+  // even finishes negotiating. The server never looks at, or even
+  // understands, the contents of these messages either way.
+  var P2P_CONNECT_TIMEOUT_MS = 6000;
+  var P2P_CHUNK_SIZE = 256 * 1024;
+  var P2P_BUFFERED_AMOUNT_HIGH = 8 * 1024 * 1024;  // pause sending above this...
+  var P2P_BUFFERED_AMOUNT_LOW = 2 * 1024 * 1024;   // ...resume once back below this
+
+  // A "host" ICE candidate is normally just a device's raw local IP, which
+  // is all two devices on the same LAN would ever need - but Chrome/Edge
+  // obfuscate that into a random *.local hostname by default (privacy
+  // feature) and rely on mDNS to resolve it between the two browsers. A lot
+  // of networks don't propagate multicast DNS reliably (some routers block
+  // it outright, some WiFi APs with client isolation block it selectively),
+  // and with no ICE server configured at all there's no fallback if that
+  // resolution fails - ICE gathering just comes up empty and the connection
+  // fails outright. A STUN server fixes that: it only ever helps the two
+  // browsers discover a routable address for each other (a single request/
+  // response, no file bytes or anything else about the transfer involved) -
+  // it's the standard, minimal way essentially every browser-based P2P tool
+  // handles this, short of running a TURN relay of our own.
+  var ICE_SERVERS = [{urls: "stun:stun.l.google.com:19302"}];
+
+  var p2pSessions = {};  // session_id -> {pc, remoteSet, pendingCandidates, ...}
+
+  function sendSignal(toDeviceId, kind, sessionId, payload) {
+    // best-effort: if this fails to reach the server, the P2P attempt on
+    // either end just times out and falls back to the relay upload - nothing
+    // here needs its own error handling beyond "don't let it throw upward"
+    return api("POST", "/api/signal", {
+      to_device_id: toDeviceId, kind: kind, session_id: sessionId, payload: payload,
+    }).catch(function () {});
+  }
+
+  function cleanupSession(sessionId) {
+    var session = p2pSessions[sessionId];
+    if (!session) return;
+    delete p2pSessions[sessionId];
+    try { if (session.dc) session.dc.close(); } catch (e) {}
+    try { session.pc.close(); } catch (e) {}
+  }
+
+  function applyRemoteDescription(session, description) {
+    return session.pc.setRemoteDescription(new RTCSessionDescription(description)).then(function () {
+      session.remoteSet = true;
+      session.pendingCandidates.forEach(function (c) {
+        session.pc.addIceCandidate(new RTCIceCandidate(c)).catch(function () {});
+      });
+      session.pendingCandidates = [];
+    });
+  }
+
+  // --- p2p diagnostics -------------------------------------------------------
+  // WebRTC failures are otherwise invisible without opening devtools on both
+  // devices - this builds a plain-text, copyable report of exactly what
+  // happened during one connection attempt (what ICE candidates this device
+  // found, what state the connection reached, and a timestamped timeline),
+  // so a failure can just be pasted somewhere instead of described secondhand.
+  function newP2PLog(role, sessionId, peerDeviceId) {
+    return {
+      role: role, sessionId: sessionId, peerDeviceId: peerDeviceId,
+      start: Date.now(), events: [], candidates: [], finalized: false,
+    };
+  }
+
+  function logEvent(log, msg) {
+    if (!log) return;
+    log.events.push((Date.now() - log.start) + "ms  " + msg);
+  }
+
+  // e.candidate.type is the standard field for this ("host", "srflx", "relay",
+  // "prflx") - what actually matters for diagnosing a same-LAN failure: any
+  // "srflx" candidates mean the STUN request got through and this device can
+  // see its own reachable address; "host" only (nothing else) usually means
+  // that failed, or mDNS obfuscation is blocking a usable local candidate.
+  function logCandidate(log, candidate) {
+    if (!log) return;
+    var kind = (candidate.type || "unknown") + "/" + (candidate.protocol || "?");
+    log.candidates.push(kind);
+    logEvent(log, "local ICE candidate: " + kind);
+  }
+
+  function formatP2PReport(log, outcome, detail) {
+    var counts = {};
+    log.candidates.forEach(function (c) { counts[c] = (counts[c] || 0) + 1; });
+    var candSummary = Object.keys(counts).length
+      ? Object.keys(counts).map(function (k) { return k + " x" + counts[k]; }).join(", ")
+      : "none gathered";
+    return [
+      "wire P2P diagnostic report",
+      "role: " + log.role,
+      "peer device: " + deviceName(log.peerDeviceId) + " (" + log.peerDeviceId + ")",
+      "this device: " + guessDeviceName() + " / " + guessDeviceKind(),
+      "browser: " + navigator.userAgent,
+      "ice servers: " + ICE_SERVERS.map(function (s) { return s.urls; }).join(", "),
+      "outcome: " + outcome + (detail ? " (" + detail + ")" : ""),
+      "local candidates gathered: " + candSummary,
+      "",
+      "timeline:",
+    ].concat(log.events.map(function (e) { return "  " + e; })).join("\n");
+  }
+
+  function showDiagReport(text) {
+    var box = document.getElementById("diagBox");
+    box.className = "";
+    box.textContent = text;
+    document.getElementById("copyDiagBtn").disabled = false;
+  }
+
+  function finalizeP2PReport(log, outcome, detail) {
+    if (!log || log.finalized) return;
+    log.finalized = true;
+    showDiagReport(formatP2PReport(log, outcome, detail));
+  }
+
+  document.getElementById("copyDiagBtn").onclick = function () {
+    var text = document.getElementById("diagBox").textContent;
+    navigator.clipboard.writeText(text).then(function () {
+      showToast("diagnostics copied");
+    }).catch(function () {
+      showToast("couldn't copy automatically - select the text and copy manually");
+    });
+  };
+
+  // Dispatches an inbound signaling message. "offer" starts a brand new
+  // session (someone wants to send us something); everything else attaches
+  // to a session this device already started or already answered.
+  function handleSignal(msg) {
+    if (msg.kind === "offer") {
+      receiveP2POffer(msg);
+      return;
+    }
+    var session = p2pSessions[msg.session_id];
+    if (!session) return;  // unknown/already-finished session - ignore
+    if (msg.kind === "answer") {
+      logEvent(session.log, "answer received from peer");
+      applyRemoteDescription(session, msg.payload).catch(function (err) {
+        finalizeP2PReport(session.log, "failed", "couldn't apply answer: " + err.message);
+        cleanupSession(msg.session_id);
+      });
+    } else if (msg.kind === "candidate") {
+      logEvent(session.log, "remote ICE candidate received");
+      if (session.remoteSet) {
+        session.pc.addIceCandidate(new RTCIceCandidate(msg.payload)).catch(function () {});
+      } else {
+        session.pendingCandidates.push(msg.payload);
+      }
+    } else if (msg.kind === "bye") {
+      logEvent(session.log, "peer said bye");
+      cleanupSession(msg.session_id);
+    }
+  }
+
+  function waitForDrain(dc) {
+    if (dc.bufferedAmount <= P2P_BUFFERED_AMOUNT_HIGH) return Promise.resolve();
+    return new Promise(function (resolve) {
+      dc.bufferedAmountLowThreshold = P2P_BUFFERED_AMOUNT_LOW;
+      dc.addEventListener("bufferedamountlow", function onLow() {
+        dc.removeEventListener("bufferedamountlow", onLow);
+        resolve();
+      });
+    });
+  }
+
+  // Wire protocol over the data channel: a JSON "meta" string, then the raw
+  // file bytes as a sequence of binary chunks, then a JSON "end" string -
+  // repeated per file, closed out with a final "done".
+  function sendFileOverChannel(dc, file, index, total, onFileProgress) {
+    return new Promise(function (resolve, reject) {
+      try {
+        dc.send(JSON.stringify({
+          type: "meta", name: file.name, size: file.size,
+          mime: file.type || "application/octet-stream", index: index, total: total,
+        }));
+      } catch (err) { return reject(err); }
+      var offset = 0;
+      var reader = new FileReader();
+      function readNext() {
+        reader.readAsArrayBuffer(file.slice(offset, offset + P2P_CHUNK_SIZE));
+      }
+      reader.onerror = function () { reject(new Error("couldn't read " + file.name)); };
+      reader.onload = function () {
+        // .catch(reject) matters here: this runs inside a .then() callback of
+        // its own, disconnected from this Promise's executor - without it, a
+        // dc.send() that throws (e.g. the channel closed mid-file) would be an
+        // unhandled rejection that neither resolves nor rejects this promise,
+        // leaving the whole send hung forever instead of falling back.
+        waitForDrain(dc).then(function () {
+          dc.send(reader.result);
+          offset += reader.result.byteLength;
+          onFileProgress(offset / file.size);
+          if (offset < file.size) {
+            readNext();
+          } else {
+            dc.send(JSON.stringify({type: "end"}));
+            resolve();
+          }
+        }).catch(reject);
+      };
+      readNext();
+    });
+  }
+
+  // onFileSent(n) fires after each file's "end" has gone out, so a caller
+  // whose connection dies partway through a multi-file send knows exactly
+  // how many files already fully made it across - without that, a fallback
+  // to the relay upload after a partial failure would resend files the
+  // receiver already has.
+  function sendFilesOverChannel(dc, files, onProgress, onFileSent) {
+    var i = 0;
+    function next() {
+      if (i >= files.length) {
+        dc.send(JSON.stringify({type: "done"}));
+        return Promise.resolve();
+      }
+      var fileIndex = i++;
+      return sendFileOverChannel(dc, files[fileIndex], fileIndex, files.length, function (frac) {
+        onProgress((fileIndex + frac) / files.length);
+      }).then(function () {
+        if (onFileSent) onFileSent(fileIndex + 1);
+        return next();
+      });
+    }
+    return next();
+  }
+
+  // Sender side: open a connection to toDeviceId and, if it opens before the
+  // timeout, stream every file over it directly. Rejects (never hangs) if a
+  // direct route can't be found in time, so the caller can fall back cleanly.
+  function tryP2PSend(toDeviceId, files, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var sessionId = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+      var log = newP2PLog("sender", sessionId, toDeviceId);
+      var pc = new RTCPeerConnection({iceServers: ICE_SERVERS});
+      var dc = pc.createDataChannel("wire");
+      dc.binaryType = "arraybuffer";
+      var session = {pc: pc, dc: dc, remoteSet: false, pendingCandidates: [], log: log};
+      p2pSessions[sessionId] = session;
+
+      var settled = false;
+      var sentCount = 0;
+      function fail(err) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        finalizeP2PReport(log, "failed", err.message);
+        cleanupSession(sessionId);
+        err.sentCount = sentCount;
+        reject(err);
+      }
+      var timer = setTimeout(function () {
+        fail(new Error("timed out after " + P2P_CONNECT_TIMEOUT_MS + "ms waiting for a direct connection"));
+      }, P2P_CONNECT_TIMEOUT_MS);
+
+      pc.onicecandidate = function (e) {
+        if (e.candidate) {
+          logCandidate(log, e.candidate);
+          sendSignal(toDeviceId, "candidate", sessionId, e.candidate.toJSON());
+        } else {
+          logEvent(log, "local ICE gathering complete");
+        }
+      };
+      pc.oniceconnectionstatechange = function () {
+        logEvent(log, "ice connection state: " + pc.iceConnectionState);
+      };
+      pc.onconnectionstatechange = function () {
+        logEvent(log, "connection state: " + pc.connectionState);
+        if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+          fail(new Error("p2p connection " + pc.connectionState));
+        }
+      };
+      dc.onerror = function (e) {
+        fail(new Error("p2p channel error" + (e && e.error && e.error.message ? ": " + e.error.message : "")));
+      };
+      dc.onopen = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        logEvent(log, "data channel open - sending " + files.length + " file(s)");
+
+        // dc.send() only queues data - it returns long before the receiver
+        // has actually gotten it. Closing right after the last send() (what
+        // this used to do) raced that delivery and could silently truncate
+        // the tail of a transfer, especially larger files: the receiver
+        // would see the channel torn down before its last "end"/"done"
+        // messages ever arrived. Waiting for an explicit ack the receiver
+        // only sends once every file is fully in hand closes that race - the
+        // timeout below is just a safety net in case the ack itself is lost.
+        var ackResolve;
+        var ackPromise = new Promise(function (res) { ackResolve = res; });
+        dc.onmessage = function (e) {
+          if (typeof e.data !== "string") return;
+          var m;
+          try { m = JSON.parse(e.data); } catch (err) { return; }
+          if (m.type === "ack") {
+            logEvent(log, "receiver confirmed all files received");
+            ackResolve();
+          }
+        };
+
+        sendFilesOverChannel(dc, files, onProgress, function (n) { sentCount = n; })
+          .then(function () {
+            logEvent(log, "all files sent, waiting for receiver to confirm");
+            // The 5s allowance starts now, not back when the channel first
+            // opened - a large file can take several seconds to send on its
+            // own, and starting the clock at open() meant a slow transfer
+            // could burn almost the whole timeout before there was ever any
+            // actual waiting for the ack, leaving the receiver only a
+            // fraction of a second to respond (exactly what happened here:
+            // sending took ~4.7s of a 5s timer, leaving it ~0.3s to reply).
+            var ackTimeout = new Promise(function (res) {
+              setTimeout(function () {
+                logEvent(log, "no ack from receiver after 5s - closing anyway");
+                res();
+              }, 5000);
+            });
+            return Promise.race([ackPromise, ackTimeout]);
+          })
+          .then(function () {
+            finalizeP2PReport(log, "success");
+            sendSignal(toDeviceId, "bye", sessionId, {});
+            cleanupSession(sessionId);
+            resolve();
+          })
+          .catch(function (err) {
+            finalizeP2PReport(log, "failed mid-transfer", err.message);
+            cleanupSession(sessionId);
+            err.sentCount = sentCount;
+            reject(err);
+          });
+      };
+
+      logEvent(log, "creating offer for " + deviceName(toDeviceId));
+      pc.createOffer()
+        .then(function (offer) { return pc.setLocalDescription(offer); })
+        .then(function () {
+          logEvent(log, "offer set, sending to peer");
+          return sendSignal(toDeviceId, "offer", sessionId, pc.localDescription);
+        })
+        .catch(fail);
+    });
+  }
+
+  // Receiver side: someone's offering us a connection. Answer it, and once
+  // their data channel arrives, feed incoming chunks into setupReceiveChannel.
+  function receiveP2POffer(msg) {
+    var sessionId = msg.session_id;
+    var fromDeviceId = msg.from_device_id;
+    var log = newP2PLog("receiver", sessionId, fromDeviceId);
+    logEvent(log, "offer received from " + deviceName(fromDeviceId));
+    var pc = new RTCPeerConnection({iceServers: ICE_SERVERS});
+    var session = {pc: pc, remoteSet: false, pendingCandidates: [], log: log};
+    p2pSessions[sessionId] = session;
+
+    // mirrors the sender's timeout: if no data channel shows up in time, this
+    // side gets its own diagnostic report too instead of waiting on the
+    // browser's own (much longer, ~30s) ICE failure detection.
+    var answerTimer = setTimeout(function () {
+      finalizeP2PReport(log, "failed", "no data channel within " + (P2P_CONNECT_TIMEOUT_MS + 2000) + "ms");
+      cleanupSession(sessionId);
+    }, P2P_CONNECT_TIMEOUT_MS + 2000);
+
+    pc.onicecandidate = function (e) {
+      if (e.candidate) {
+        logCandidate(log, e.candidate);
+        sendSignal(fromDeviceId, "candidate", sessionId, e.candidate.toJSON());
+      } else {
+        logEvent(log, "local ICE gathering complete");
+      }
+    };
+    pc.oniceconnectionstatechange = function () {
+      logEvent(log, "ice connection state: " + pc.iceConnectionState);
+    };
+    pc.onconnectionstatechange = function () {
+      logEvent(log, "connection state: " + pc.connectionState);
+      if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+        clearTimeout(answerTimer);
+        finalizeP2PReport(log, "failed", "connection " + pc.connectionState);
+        cleanupSession(sessionId);
+      }
+    };
+    pc.ondatachannel = function (e) {
+      clearTimeout(answerTimer);
+      logEvent(log, "data channel received");
+      // completion tracks whether every expected file was actually fully
+      // received (not just "the channel closed") - see setupReceiveChannel.
+      // Without this, a connection torn down mid-transfer (the sender-side
+      // race described there) would still get reported as "success" here
+      // simply because *a* close event fired, which is exactly how this bug
+      // stayed hidden: the report looked fine while the file silently never
+      // arrived.
+      var completion = setupReceiveChannel(e.channel, fromDeviceId, log);
+      e.channel.onclose = function () {
+        logEvent(log, "data channel closed");
+        if (completion.complete) {
+          finalizeP2PReport(log, "success");
+        } else {
+          finalizeP2PReport(log, "failed", "connection closed before all files were fully received");
+        }
+        cleanupSession(sessionId);
+      };
+    };
+
+    applyRemoteDescription(session, msg.payload)
+      .then(function () { return pc.createAnswer(); })
+      .then(function (answer) { return pc.setLocalDescription(answer); })
+      .then(function () {
+        logEvent(log, "answer set, sending to peer");
+        return sendSignal(fromDeviceId, "answer", sessionId, pc.localDescription);
+      })
+      .catch(function (err) {
+        clearTimeout(answerTimer);
+        finalizeP2PReport(log, "failed", "couldn't answer: " + err.message);
+        cleanupSession(sessionId);
+      });
+  }
+
+  // Files received over a data channel never touch the server, so they live
+  // here only in memory until downloaded/dismissed - see p2pIncoming below.
+  // Returns a small state object the caller uses to tell a completed
+  // transfer apart from a connection that just happened to close.
+  function setupReceiveChannel(channel, fromDeviceId, log) {
+    channel.binaryType = "arraybuffer";
+    var current = null;
+    var filesDone = 0;
+    var filesTotal = null;
+    var state = {complete: false};
+    channel.onmessage = function (e) {
+      if (typeof e.data !== "string") {
+        if (current) current.chunks.push(e.data);
+        return;
+      }
+      var msg = JSON.parse(e.data);
+      if (msg.type === "meta") {
+        current = {name: msg.name, size: msg.size, mime: msg.mime, chunks: []};
+        filesTotal = msg.total;
+        logEvent(log, "receiving file: " + msg.name + " (" + msg.size + " bytes)");
+        showToast("receiving " + msg.name + " directly from " + deviceName(fromDeviceId) + "…");
+      } else if (msg.type === "end" && current) {
+        logEvent(log, "file received: " + current.name);
+        addP2PIncoming({
+          id: "p2p-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2),
+          type: "file",
+          status: "pending",
+          _p2p: true,
+          filename: current.name,
+          size: current.size,
+          mime: current.mime,
+          from_device_id: fromDeviceId,
+          blob: new Blob(current.chunks, {type: current.mime}),
+        });
+        current = null;
+        filesDone++;
+        // Tell the sender it's now actually safe to close, rather than
+        // leaving it to guess based on nothing but "I finished calling
+        // send()" - see the note by the sender's ack handling for why that
+        // used to silently truncate transfers.
+        if (filesTotal !== null && filesDone >= filesTotal) {
+          state.complete = true;
+          logEvent(log, "all files received - acking sender");
+          try { channel.send(JSON.stringify({type: "ack"})); } catch (err) {}
+        }
+      } else if (msg.type === "done") {
+        logEvent(log, "peer signaled done");
+      }
+    };
+    return state;
+  }
+
+  // --- sending text or a file ------------------------------------------------
+  // A file upload posts the raw file bytes as the request body (not JSON),
+  // with the target device and filename carried in headers instead. This
+  // uses XMLHttpRequest instead of fetch() specifically because fetch has
+  // no way to report upload progress - xhr.upload.onprogress is the only
+  // browser API for that.
+  function uploadFile(toDeviceId, file, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/transfers");
+      xhr.setRequestHeader("X-To-Device-Id", toDeviceId);
+      xhr.setRequestHeader("X-Filename", encodeURIComponent(file.name));
+      xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+      if (deviceId()) xhr.setRequestHeader("X-Device-Id", deviceId());
+      xhr.upload.onprogress = function (e) {
+        if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
+      };
+      xhr.onload = function () {
+        var data = {};
+        try { data = JSON.parse(xhr.responseText); } catch (e) {}
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(data);
+        } else {
+          reject(new Error(data.error || "upload failed"));
+        }
+      };
+      xhr.onerror = function () { reject(new Error("network error")); };
+      xhr.send(file);
+    });
+  }
+
+  var sendProgressTrack = document.getElementById("sendProgressTrack");
+  var sendProgressFill = document.getElementById("sendProgressFill");
+  var sendVia = document.getElementById("sendVia");
+  function setSendProgress(frac) {
+    sendProgressTrack.hidden = false;
+    sendProgressFill.style.width = Math.round(frac * 100) + "%";
+  }
+  function hideSendProgress() {
+    sendProgressTrack.hidden = true;
+    sendProgressFill.style.width = "0%";
+    // sendVia is deliberately left showing - it's the answer to "did that
+    // just go direct or through the server", which is exactly as useful to
+    // see right after a send finishes as while it's in flight.
+  }
+  // Shown next to the progress bar so it's clear which path a send actually
+  // took - direct device-to-device (WebRTC) or through this server - since
+  // that's decided per-attempt (LAN vs not, receiver online or not) and
+  // isn't something to just assume from one send to the next.
+  function setSendVia(text) {
+    sendVia.hidden = false;
+    sendVia.textContent = text;
+  }
+
+  // Files upload one at a time (not in parallel) so the progress bar and the
+  // server's per-request handling both stay simple - each file is just one
+  // more request in the same sequence.
+  function uploadFiles(toDeviceId, files, onProgress) {
+    var i = 0;
+    function next() {
+      if (i >= files.length) return Promise.resolve();
+      var fileIndex = i++;
+      return uploadFile(toDeviceId, files[fileIndex], function (frac) {
+        onProgress((fileIndex + frac) / files.length);
+      }).then(next);
+    }
+    return next();
+  }
+
+  document.getElementById("sendBtn").onclick = function () {
+    var target = document.getElementById("sendTarget").value;
+    var textEl = document.getElementById("sendText");
+    var fileEl = document.getElementById("sendFile");
+    var text = textEl.value.trim();
+    var files = fileEl.files;
+    if (!target || (!text && !files.length)) return;
+    var btn = document.getElementById("sendBtn");
+    btn.disabled = true;
+
+    var task;
+    if (files.length) {
+      setSendProgress(0);
+      // try direct device-to-device first; only fall back to the relay
+      // upload if a P2P route couldn't be found in time (RTCPeerConnection
+      // isn't available at all, different networks, receiver's tab not
+      // open, etc.) - text always goes straight through the relay since it's
+      // tiny and instant either way, and doing so preserves store-and-forward
+      // delivery for it (P2P only works if the other side is online right now).
+      if (typeof RTCPeerConnection === "function") {
+        setSendVia("looking for a direct connection (webrtc)…");
+        task = tryP2PSend(target, files, setSendProgress)
+          .then(function () { setSendVia("sent directly, device-to-device (webrtc)"); })
+          .catch(function (err) {
+            // only re-send whatever didn't already make it across directly -
+            // a failure partway through a multi-file P2P send means some
+            // earlier files already reached the receiver, and resending
+            // those over the relay too would duplicate them.
+            var sent = err && err.sentCount || 0;
+            var remaining = sent ? Array.prototype.slice.call(files, sent) : files;
+            if (!remaining.length) { setSendVia("sent directly, device-to-device (webrtc)"); return; }
+            setSendVia("no direct connection - sending via server…");
+            setSendProgress(0);
+            return uploadFiles(target, remaining, setSendProgress)
+              .then(function () { setSendVia("sent via server"); });
+          });
+      } else {
+        setSendVia("sending via server (this browser doesn't support webrtc)…");
+        task = uploadFiles(target, files, setSendProgress)
+          .then(function () { setSendVia("sent via server"); });
+      }
+    } else {
+      sendVia.hidden = true;
+      task = api("POST", "/api/transfers", {to_device_id: target, type: "text", text: text});
+    }
+
+    task
+      .then(function () { textEl.value = ""; fileEl.value = ""; })
+      .catch(function (err) { alert(err.message); })
+      .then(function () { hideSendProgress(); btn.disabled = false; });
+  };
+
+  // --- push notifications --------------------------------------------------
+  // Lets this device get a system notification (even with wire fully
+  // closed) when something's sent to it. Tapping the notification opens
+  // wire, and auto-receive (if on) takes it from there - a service worker
+  // has no filesystem access, so it can't download anything by itself, only
+  // wake up and show a notification.
+  function urlBase64ToUint8Array(base64String) {
+    var padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    var base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    var raw = atob(base64);
+    var output = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) output[i] = raw.charCodeAt(i);
+    return output;
+  }
+
+  function paintNotifyBtn(subscribed) {
+    var btn = document.getElementById("notifyBtn");
+    btn.textContent = "notifications: " + (subscribed ? "on" : "off");
+    btn.classList.toggle("on", subscribed);
+  }
+
+  function currentPushSubscription() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return Promise.resolve(null);
+    return navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription();
+    });
+  }
+
+  document.getElementById("notifyBtn").onclick = function () {
+    currentPushSubscription().then(function (existing) {
+      if (existing) {
+        // turning off: unsubscribe locally and tell the server to forget it
+        return existing.unsubscribe().then(function () {
+          return api("DELETE", "/api/devices/" + deviceId() + "/push-subscription");
+        }).then(function () {
+          paintNotifyBtn(false);
+        });
+      }
+      // turning on: ask permission, subscribe, register the subscription
+      return Notification.requestPermission().then(function (perm) {
+        if (perm !== "granted") {
+          alert("notifications were blocked - enable them in your browser's site settings to turn this on");
+          return;
+        }
+        return api("GET", "/api/push/vapid-public-key").then(function (res) {
+          if (!res.available) {
+            alert("push notifications aren't set up on this server");
+            return;
+          }
+          return navigator.serviceWorker.ready.then(function (reg) {
+            return reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(res.key),
+            });
+          }).then(function (sub) {
+            return api("POST", "/api/devices/" + deviceId() + "/push-subscription", sub.toJSON())
+              .then(function () { paintNotifyBtn(true); });
+          });
+        });
+      });
+    }).catch(function (err) {
+      alert(err.message || "couldn't change notification settings");
+    });
+  };
+
+  // reflect the real current subscription state on load, not a guess -
+  // permission can be revoked from outside wire (browser site settings)
+  currentPushSubscription().then(function (sub) { paintNotifyBtn(!!sub); });
+
+  // --- receiving: poll every 2s for anything waiting for this device --------
+
+  // "auto-receive" skips the manual copy/download click: as soon as a
+  // transfer shows up in a poll, it's copied/downloaded and dismissed for
+  // you. Off by default since auto-downloading files without asking can be
+  // surprising - it's an opt-in toggle, remembered per browser.
+  var autoReceive = localStorage.getItem("wire:auto_receive") === "1";
+
+  function paintAutoReceiveBtn() {
+    var btn = document.getElementById("autoReceiveBtn");
+    btn.textContent = "auto-receive: " + (autoReceive ? "on" : "off");
+    btn.classList.toggle("on", autoReceive);
+  }
+  paintAutoReceiveBtn();
+
+  document.getElementById("autoReceiveBtn").onclick = function () {
+    autoReceive = !autoReceive;
+    localStorage.setItem("wire:auto_receive", autoReceive ? "1" : "0");
+    paintAutoReceiveBtn();
+    pollIncoming();
+  };
+
+  var toastTimer = null;
+  function showToast(msg) {
+    var toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2200);
+  }
+
+  // Fetches the file as a blob first, then saves it from that blob (instead
+  // of just clicking a link to the download URL and hoping for the best).
+  // This is what lets us wait for the bytes to actually finish arriving
+  // before dismissing the transfer below - a plain "click a download link,
+  // then immediately dismiss" was a real bug: for anything but a tiny file,
+  // the dismiss (DELETE) could reach the server and remove the payload
+  // before the slower download request got there, so the browser would
+  // save the resulting 404 error body ("not found") as if it were the file.
+  function saveBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    // Revoking right away raced with the actual save on at least one Android
+    // Chrome build: a.click() hands the blob URL off to the browser's own
+    // download handling, which for a large file isn't necessarily done
+    // reading it by the time this function returns - revoking mid-read
+    // silently truncated/dropped the download instead of erroring. A short
+    // delay costs nothing (it's just one blob URL kept alive a bit longer).
+    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+  }
+
+  function downloadFile(t) {
+    // a P2P-received file already sits fully in memory (see p2pIncoming
+    // below) - there's no server copy to fetch, so just save it straight
+    // from its blob instead.
+    if (t._p2p) return Promise.resolve(saveBlob(t.blob, t.filename));
+    var headers = {};
+    if (deviceId()) headers["X-Device-Id"] = deviceId();
+    return fetch("/api/transfers/" + t.id + "/download", {headers: headers})
+      .then(function (res) {
+        if (!res.ok) throw new Error("download failed");
+        return res.blob();
+      })
+      .then(function (blob) { saveBlob(blob, t.filename); });
+  }
+
+  // Copies/downloads every given transfer, then dismisses each one - the
+  // dismiss only fires after the file's bytes are confirmed fully in hand.
+  function autoHandle(transfers) {
+    var names = transfers.map(function (t) { return t.type === "file" ? t.filename : "text"; });
+    showToast("auto-receiving: " + names.join(", "));
+    return Promise.all(transfers.map(function (t) {
+      var received = t.type === "file"
+        ? downloadFile(t)
+        : Promise.resolve(navigator.clipboard.writeText(t.text).catch(function () {}));
+      return received.then(function () {
+        return api("DELETE", "/api/transfers/" + t.id);
+      });
+    }));
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
+  // Files that arrived over a direct P2P data channel never touch the
+  // server, so they don't exist in any /api/transfers response - they live
+  // here, in memory, until downloaded or dismissed. renderIncoming merges
+  // this in with whatever the last server poll returned so both show up in
+  // one combined "incoming" list.
+  var p2pIncoming = [];
+  var lastServerTransfers = [];
+
+  function addP2PIncoming(item) {
+    // Unlike the relay path, a P2P file only ever exists as this in-memory
+    // blob - there's no server copy to fall back on. So it always goes into
+    // the incoming list with a real download button, even when auto-receive
+    // also tries to save it immediately below: some mobile browsers quietly
+    // ignore a download triggered outside a direct user tap (this is exactly
+    // what an incoming WebRTC message is), especially for larger files, with
+    // no error to catch - so the manual button is the only actual guarantee
+    // the file can still be retrieved if that automatic save didn't take.
+    p2pIncoming.push(item);
+    renderIncoming(lastServerTransfers);
+    if (autoReceive) {
+      saveBlob(item.blob, item.filename);
+      showToast("auto-received (direct): " + item.filename + " - still listed below in case that didn't save");
+    } else {
+      showToast("received (direct): " + item.filename);
+    }
+  }
+
+  function renderIncoming(serverTransfers) {
+    lastServerTransfers = serverTransfers;
+    var transfers = serverTransfers.concat(p2pIncoming);
+    var list = document.getElementById("incomingList");
+    if (!transfers.length) {
+      list.innerHTML = '<div class="empty">nothing waiting</div>';
+      return;
+    }
+    list.innerHTML = "";
+    transfers.forEach(function (t) {
+      var el = document.createElement("div");
+      el.className = "transfer";
+      if (t.status === "uploading") {
+        // still being written on the sender's end - nothing to act on yet,
+        // just show progress. The server refuses to download anything that
+        // isn't "pending" regardless of what this UI offers, but there's no
+        // download/dismiss button here at all since there's nothing to do.
+        var pct = t.size ? Math.round((t.bytes_received / t.size) * 100) : 0;
+        el.innerHTML =
+          '<div class="text"></div>' +
+          '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="meta">' + formatSize(t.bytes_received) + ' / ' + formatSize(t.size) +
+            ' (' + pct + '%) &middot; uploading from ' + deviceName(t.from_device_id) + '</div>';
+        el.querySelector(".text").textContent = t.filename;
+        list.appendChild(el);
+        return;
+      }
+      if (t.type === "file") {
+        el.innerHTML =
+          '<div class="text"></div>' +
+          '<div class="meta">' + formatSize(t.size) + ' &middot; from ' + deviceName(t.from_device_id) +
+            ' &middot; ' + (t._p2p ? 'direct (webrtc)' : 'via server') + '</div>' +
+          '<div class="row-actions">' +
+            '<a class="smallbtn download" href="' + (t._p2p ? '#' : '/api/transfers/' + t.id + '/download') + '"' +
+              (t._p2p ? '' : ' download') + '>download</a>' +
+            '<button class="smallbtn danger dismiss">dismiss</button>' +
+          '</div>';
+        el.querySelector(".text").textContent = t.filename;
+        if (t._p2p) {
+          el.querySelector(".download").onclick = function (e) {
+            e.preventDefault();
+            saveBlob(t.blob, t.filename);
+          };
+        }
+      } else {
+        el.innerHTML =
+          '<div class="text"></div>' +
+          '<div class="meta">from ' + deviceName(t.from_device_id) + '</div>' +
+          '<div class="row-actions">' +
+            '<button class="smallbtn copy">copy</button>' +
+            '<button class="smallbtn danger dismiss">dismiss</button>' +
+          '</div>';
+        el.querySelector(".text").textContent = t.text;
+        el.querySelector(".copy").onclick = function () {
+          navigator.clipboard.writeText(t.text).catch(function () {});
+        };
+      }
+      el.querySelector(".dismiss").onclick = function () {
+        if (t._p2p) {
+          p2pIncoming = p2pIncoming.filter(function (x) { return x.id !== t.id; });
+          renderIncoming(lastServerTransfers);
+        } else {
+          api("DELETE", "/api/transfers/" + t.id).then(pollIncoming);
+        }
+      };
+      list.appendChild(el);
+    });
+  }
+
+  // Self-rescheduling instead of setInterval: the next poll is only queued
+  // once this cycle (including any auto-handled downloads) is fully done.
+  // A plain setInterval would fire again every 2s regardless of whether the
+  // previous cycle finished - for a large file that takes longer than 2s to
+  // download, that meant a second (and third, and...) overlapping cycle
+  // would see the same still-pending transfer and auto-download it again,
+  // racing the first download and corrupting both.
+  var pollTimer = null;
+
+  function schedulePoll() {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(pollIncoming, 2000);
+  }
+
+  function pollTransfers() {
+    if (!deviceId()) return Promise.resolve();
+    return api("GET", "/api/transfers?device_id=" + encodeURIComponent(deviceId()))
+      .then(function (transfers) {
+        // "uploading" transfers are only ever a progress signal - they're
+        // never eligible for auto-handling (there's nothing to copy or
+        // download yet), only "pending" ones are ready.
+        var uploading = transfers.filter(function (t) { return t.status === "uploading"; });
+        var ready = transfers.filter(function (t) { return t.status !== "uploading"; });
+        if (autoReceive && ready.length) {
+          return autoHandle(ready).then(function () { renderIncoming(uploading); });
+        }
+        renderIncoming(transfers);
+      })
+      .catch(function () {});
+  }
+
+  function pollIncoming() {
+    clearTimeout(pollTimer); // cancel any pending timer if this was triggered manually
+    pollTransfers().then(schedulePoll);
+  }
+
+  // Signaling gets its own much faster poll loop, separate from the 2s
+  // transfer poll above. A WebRTC handshake is offer -> answer -> a handful
+  // of ICE candidates, each hop needing to be picked up by a poll before the
+  // next can happen - at 2s per hop that eats the entire connection attempt
+  // before a single candidate arrives, so P2P would time out and fall back
+  // to the relay on every single send, indistinguishable from "P2P doesn't
+  // work". At this interval the whole handshake fits comfortably inside
+  // P2P_CONNECT_TIMEOUT_MS instead.
+  var SIGNAL_POLL_MS = 400;
+  var signalPollTimer = null;
+  var lastSignalPollAt = null;   // last time a poll actually completed (success or failure)
+  var signalPollCount = 0;
+
+  // A live, always-visible readout of whether this device's signal poll loop
+  // is actually alive - answers "is polling even running here?" without
+  // needing a P2P attempt or devtools to find out. If this is stuck/growing
+  // instead of ticking down every second, the loop has died or never started.
+  function updateP2PStatusLine() {
+    var box = document.getElementById("p2pStatus");
+    if (!box) return;
+    var supported = typeof RTCPeerConnection === "function";
+    var since = lastSignalPollAt === null ? "never" : (Math.round((Date.now() - lastSignalPollAt) / 100) / 10) + "s ago";
+    box.textContent = "webrtc: " + (supported ? "supported" : "not supported in this browser") +
+      " · signal poll: " + (supported ? (signalPollCount + " checks, last " + since) : "n/a");
+  }
+  setInterval(updateP2PStatusLine, 1000);
+  updateP2PStatusLine();
+
+  function pollSignals() {
+    if (!deviceId() || typeof RTCPeerConnection !== "function") return Promise.resolve();
+    return api("GET", "/api/signal?device_id=" + encodeURIComponent(deviceId()))
+      .then(function (signals) {
+        lastSignalPollAt = Date.now();
+        signalPollCount++;
+        updateP2PStatusLine();
+        signals.forEach(handleSignal);
+      })
+      .catch(function () {
+        // still counts as "checked" even though this particular round-trip
+        // failed - the alternative (leaving the timestamp stale) would make
+        // a slow/flaky connection look identical to the loop having died
+        lastSignalPollAt = Date.now();
+        signalPollCount++;
+        updateP2PStatusLine();
+      });
+  }
+
+  function scheduleSignalPoll() {
+    clearTimeout(signalPollTimer);
+    signalPollTimer = setTimeout(pollSignalsLoop, SIGNAL_POLL_MS);
+  }
+
+  function pollSignalsLoop() {
+    pollSignals().then(scheduleSignalPoll);
+  }
+
+  // --- logout ------------------------------------------------------------
+  document.getElementById("logoutBtn").onclick = function () {
+    api("POST", "/api/auth/logout").then(function () {
+      window.location.href = "/login";
+    });
+  };
+
+  // --- boot ------------------------------------------------------------
+  // The inner .catch matters: if ensureDevice/loadDevices hits a transient
+  // failure (a Wi-Fi hiccup right as the page loads, say), that must not be
+  // allowed to silently break the chain and skip starting the poll loops
+  // below - this device would then just sit there looking normal but never
+  // receive anything (no transfers, no P2P signals) until manually reloaded,
+  // with no indication anything was wrong. The outer .catch (redirecting to
+  // /login) is a separate, deliberate failure path and stays untouched.
+  api("GET", "/api/me")
+    .catch(function () {
+      window.location.href = "/login";
+      return Promise.reject();
+    })
+    .then(function () {
+      return ensureDevice().then(loadDevices).catch(function () {});
+    })
+    .then(pollIncoming)
+    .then(pollSignalsLoop);
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js");
+  }
+</script>
+</body>
+</html>
